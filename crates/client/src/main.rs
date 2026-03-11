@@ -1,4 +1,8 @@
-use telegrams::test::Test;
+use telegrams::Telegram;
+use telegrams::propulsion::barcode_sensor::BarcodeSensor;
+use telegrams::levitation::offset_sensor::OffsetSensor;
+use telegrams::control::CommandTelegram;
+use telegrams::control::emergency_brake::EmergencyBrake;
 use std::time::Duration;
 use tokio::{io::{AsyncReadExt, AsyncWriteExt}, net::{TcpStream, tcp::{OwnedReadHalf, OwnedWriteHalf}}};
 
@@ -6,20 +10,29 @@ use tokio::{io::{AsyncReadExt, AsyncWriteExt}, net::{TcpStream, tcp::{OwnedReadH
 async fn main() -> std::io::Result<()> {
     let (mut read, mut write) = establish_connection("127.0.0.1:8080").await?;
 
-    write_message(&mut write, b"hello").await;
-
     // -------------------------- SENDING THREAD -----------------------------
 
-    let mut counter = 0i32;
-
     tokio::spawn(async move {
-        loop {
-            let test = Test {index: counter, message: String::from("heartbeat") };
-            let telegram = serde_json::to_string(&test).unwrap();
-            write_message(&mut write, telegram.as_bytes()).await;
+        let telegrams = [
+            Telegram::BarcodeSensor(BarcodeSensor {
+                sensor_id: 1,
+                position: 42.5,
+                velocity: 3,
+            }),
+            Telegram::OffsetSensor(OffsetSensor {
+                id: 2,
+                offset: 0.15,
+            }),
+            Telegram::Command(CommandTelegram::EmergencyBrake(EmergencyBrake {
+                reason: "overheating".into(),
+            })),
+        ];
 
-            counter = counter + 1;
-            tokio::time::sleep(Duration::from_millis(100)).await;
+        for (i, telegram) in telegrams.iter().enumerate().cycle() {
+            let json = serde_json::to_string(telegram).unwrap();
+            println!("Sending [{i}]: {json}");
+            write_message(&mut write, json.as_bytes()).await;
+            tokio::time::sleep(Duration::from_secs(1)).await;
         }
     });
 

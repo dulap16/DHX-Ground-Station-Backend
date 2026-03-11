@@ -11,6 +11,8 @@ use heartbeat::Heartbeat;
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 #[serde(tag = "command", content = "payload")]
 pub enum CommandTelegram {
+    Precharge,
+    Discharge,
     State(StateCommand),
     Diagnostics(DiagnosticsRequest),
     EmergencyBrake(EmergencyBrake),
