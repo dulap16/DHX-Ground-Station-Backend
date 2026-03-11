@@ -1,11 +1,14 @@
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 pub enum PodState {
     Idle,
-    Ready,
-    Accelerating,
-    Cruising,
-    Braking,
-    Stopped,
+    Sync,
+    Boot,
+    HighVoltageActive,
+    Demo,
+    Emergency,
+    Maintenance,
+    Movement,
+    Levitation,
 }
 
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
